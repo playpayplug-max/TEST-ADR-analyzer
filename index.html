@@ -1,0 +1,1355 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Pharmacovigilance Intelligence Platform</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <style>
+        /* --- Reset & Base Styles --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+        
+        /* --- Layout Container --- */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* --- Sidebar Styles --- */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar.mobile-hidden {
+            transform: translateX(-100%);
+        }
+        
+        .sidebar-header {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        
+        .sidebar-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+        
+        .sidebar-subtitle {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .sidebar-nav {
+            list-style: none;
+            padding: 1rem 0;
+        }
+        
+        .sidebar-nav li {
+            margin: 0.5rem 0;
+        }
+        
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            text-decoration: none;
+            color: #555;
+            transition: all 0.3s ease;
+            border-radius: 0;
+            position: relative;
+        }
+        
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            background: linear-gradient(90deg, rgba(102, 126, 234, 0.1) 0%, transparent 100%);
+            color: #667eea;
+            border-left: 4px solid #667eea;
+            transform: translateX(4px);
+        }
+        
+        .sidebar-nav a::before {
+            content: '●';
+            margin-right: 1rem;
+            font-size: 1.2rem;
+        }
+        
+        /* --- Mobile Menu Toggle --- */
+        .mobile-menu-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1001;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .mobile-menu-toggle span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background: #667eea;
+            margin: 5px 0;
+            transition: 0.3s;
+        }
+        
+        /* --- Main Content Area --- */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 2rem;
+            transition: margin-left 0.3s ease;
+            min-height: 100vh;
+        }
+        
+        .main-content.full-width {
+            margin-left: 0;
+        }
+        
+        /* --- Page Header --- */
+        .page-header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        
+        .page-description {
+            font-size: 1.1rem;
+            color: #666;
+        }
+        
+        /* --- Card Components --- */
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+        }
+        
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .card-badge {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        /* --- Grid Layouts --- */
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+        
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+        
+        .grid-3 {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+        
+        .grid-4 {
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+        
+        /* --- KPI Metrics --- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .kpi-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+            transition: transform 0.3s ease;
+        }
+        
+        .kpi-card:hover {
+            transform: scale(1.05);
+        }
+        
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .kpi-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        /* --- Forms & Inputs --- */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+            background: white;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .form-textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: white;
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* --- Buttons --- */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+        
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+        
+        /* --- Tables --- */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .table tbody tr:hover {
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        /* --- Status Badges --- */
+        .status-badge {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+        
+        .status-fatal {
+            background: #ff4757;
+            color: white;
+        }
+        
+        .status-serious {
+            background: #ffa726;
+            color: white;
+        }
+        
+        .status-non-serious {
+            background: #66bb6a;
+            color: white;
+        }
+        
+        .status-overdue {
+            background: #ef5350;
+            color: white;
+        }
+        
+        .status-due-soon {
+            background: #ffca28;
+            color: #333;
+        }
+        
+        .status-compliant {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .status-listed {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .status-unlisted {
+            background: #ef5350;
+            color: white;
+        }
+        
+        /* --- Progress Bars --- */
+        .progress-bar {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            height: 8px;
+            margin: 0.5rem 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+        
+        /* --- Search Results --- */
+        .search-results {
+            max-height: 400px;
+            overflow-y: auto;
+            background: white;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            margin-top: 0.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .search-result-item {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        
+        .search-result-item:hover {
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .search-highlight {
+            background: #fff3cd;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+        }
+        
+        /* --- Chart Containers --- */
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 1rem 0;
+        }
+        
+        .chart-small {
+            height: 250px;
+        }
+        
+        /* --- Heat Map Styles --- */
+        .heatmap-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 2px;
+            padding: 1rem;
+        }
+        
+        .heatmap-cell {
+            padding: 0.5rem;
+            text-align: center;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            transition: transform 0.2s ease;
+        }
+        
+        .heatmap-cell:hover {
+            transform: scale(1.1);
+            z-index: 10;
+            position: relative;
+        }
+        
+        /* --- Responsive Design --- */
+        @media (max-width: 768px) {
+            .mobile-menu-toggle {
+                display: block;
+            }
+            
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.mobile-visible {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+            
+            .page-title {
+                font-size: 2rem;
+            }
+            
+            .kpi-value {
+                font-size: 2rem;
+            }
+            
+            .grid-2,
+            .grid-3,
+            .grid-4 {
+                grid-template-columns: 1fr;
+            }
+            
+            .table-container {
+                font-size: 0.9rem;
+            }
+        }
+        
+        /* --- Utility Classes --- */
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .p-2 { padding: 1rem; }
+        .hidden { display: none; }
+        .text-muted { color: #666; }
+        
+        /* --- Loading Spinner --- */
+        .spinner {
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* --- Animation Classes --- */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* --- Glossary Specific Styles --- */
+        .glossary-grid {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+        
+        .glossary-item {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s ease;
+        }
+        
+        .glossary-item:hover {
+            transform: translateY(-2px);
+        }
+        
+        .glossary-term {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+        
+        .glossary-definition {
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .glossary-category {
+            display: inline-block;
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+        
+        /* --- Timeline Specific Styles --- */
+        .timeline-case-card {
+            border-left: 5px solid #ccc;
+            padding-left: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .timeline-case-card.due-overdue { border-color: #ef5350; }
+        .timeline-case-card.due-soon { border-color: #ffca28; }
+        .timeline-case-card.due-compliant { border-color: #4caf50; }
+
+    </style>
+</head>
+<body>
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" onclick="app_toggleMobileMenu()">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">PV Intelligence</div>
+                <div class="sidebar-subtitle">Single-File Prototype</div>
+            </div>
+            
+            <ul class="sidebar-nav">
+                <li><a href="#" onclick="app_navigate('dashboard')" class="active" id="nav-dashboard">Master Dashboard</a></li>
+                <li><a href="#" onclick="app_navigate('adr-finder')" id="nav-adr-finder">ADR Term Finder</a></li>
+                <li><a href="#" onclick="app_navigate('timeline')" id="nav-timeline">Regulatory Timeline</a></li>
+                <li><a href="#" onclick="app_navigate('prioritization')" id="nav-prioritization">Case Prioritization</a></li>
+                <li><a href="#" onclick="app_navigate('signal-detection')" id="nav-signal-detection">Signal Detection</a></li>
+                <li><a href="#" onclick="app_navigate('narrative-generator')" id="nav-narrative-generator">Narrative Generator</a></li>
+                <li><a href="#" onclick="app_navigate('glossary')" id="nav-glossary">PV Glossary</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content" id="main-content">
+            <div id="page-content">
+                <!-- Content will be dynamically loaded here -->
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- MOCK DATA CONSTANTS ---
+        
+        const mockIcsrs = [
+            { id: 'ICSR001', patientAge: 45, patientGender: 'F', suspectDrug: 'Atorvastatin', adrTerms: ['Myalgia', 'Elevated CPK'], seriousness: 'Non-Serious', outcome: 'Recovered', narrative: 'Patient experienced muscle pain and elevated creatine phosphokinase after starting atorvastatin 20mg daily. Symptoms resolved after discontinuation.', reportDate: '2024-01-15', isListed: true, causality: 'Probable', reporterType: 'Healthcare Professional', country: 'USA', priority: 3, patientInitials: 'J.D.', concomitantMeds: ['Lisinopril', 'Metformin'] },
+            { id: 'ICSR002', patientAge: 67, patientGender: 'M', suspectDrug: 'Warfarin', adrTerms: ['Hemorrhage', 'Hematoma'], seriousness: 'Serious', outcome: 'Recovered with sequelae', narrative: 'Elderly pt developed severe GI bleeding w/ warfarin therapy. INR was 8.2. Hospitalized for 5 days. Hgb dropped to 7.8 g/dL requiring transfusion.', reportDate: '2024-01-20', isListed: true, causality: 'Certain', reporterType: 'Healthcare Professional', country: 'UK', priority: 1, patientInitials: 'R.S.', concomitantMeds: ['Aspirin', 'Omeprazole'] },
+            { id: 'ICSR003', patientAge: 34, patientGender: 'F', suspectDrug: 'Adalimumab', adrTerms: ['Tuberculosis', 'Pulmonary infection'], seriousness: 'Fatal', outcome: 'Fatal', narrative: 'Patient on adalimumab for RA developed disseminated TB. Despite aggressive treatment with anti-TB drugs, patient died from respiratory failure.', reportDate: '2024-01-25', isListed: true, causality: 'Probable', reporterType: 'Healthcare Professional', country: 'India', priority: 1, patientInitials: 'M.K.', concomitantMeds: ['Methotrexate', 'Prednisone'] },
+            { id: 'ICSR004', patientAge: 55, patientGender: 'M', suspectDrug: 'Metformin', adrTerms: ['Lactic acidosis', 'Renal failure'], seriousness: 'Serious', outcome: 'Not recovered', narrative: 'DM pt w/ CKD stage 3 developed lactic acidosis while on metformin 1000mg BID. Lactate 6.8 mmol/L, pH 7.15. Currently in ICU.', reportDate: '2024-02-01', isListed: true, causality: 'Probable', reporterType: 'Healthcare Professional', country: 'Canada', priority: 1, patientInitials: 'T.B.', concomitantMeds: ['Insulin', 'Lisinopril'] },
+            { id: 'ICSR005', patientAge: 28, patientGender: 'F', suspectDrug: 'Isotretinoin', adrTerms: ['Depression', 'Suicidal ideation'], seriousness: 'Serious', outcome: 'Recovering', narrative: 'Young female developed severe depression and suicidal thoughts 3 months after starting isotretinoin for acne. Psychiatry consultation initiated.', reportDate: '2024-02-05', isListed: true, causality: 'Possible', reporterType: 'Patient', country: 'Australia', priority: 2, patientInitials: 'S.L.', concomitantMeds: ['Oral contraceptive'] }
+        ];
+
+        const additionalDrugs = ['Aspirin', 'Lisinopril', 'Simvastatin', 'Amlodipine', 'Losartan', 'Hydrochlorothiazide', 'Omeprazole', 'Levothyroxine', 'Albuterol', 'Gabapentin', 'Sertraline', 'Clopidogrel', 'Furosemide', 'Amoxicillin', 'Prednisone'];
+        const additionalAdrs = ['Nausea', 'Headache', 'Dizziness', 'Fatigue', 'Rash', 'Diarrhea', 'Insomnia', 'Dyspepsia', 'Cough', 'Edema', 'Palpitations', 'Constipation', 'Urticaria', 'Somnolence', 'Hypertension'];
+        const outcomes = ['Recovered', 'Recovering', 'Not recovered', 'Recovered with sequelae', 'Fatal', 'Unknown'];
+        const countries = ['USA', 'UK', 'Germany', 'France', 'Japan', 'Canada', 'Australia', 'India', 'Brazil', 'Mexico', 'Italy', 'Spain', 'Netherlands', 'Sweden', 'Norway'];
+        const reporters = ['Healthcare Professional', 'Patient', 'Lawyer', 'Other', 'Pharmacist', 'Study Investigator'];
+        const causalities = ['Certain', 'Probable', 'Possible', 'Unlikely', 'Unassessable'];
+        const firstNames = ['John', 'Mary', 'David', 'Sarah', 'Michael', 'Lisa', 'Robert', 'Jennifer', 'William', 'Susan'];
+        const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'];
+        
+        for (let i = 6; i <= 150; i++) {
+            const drug = additionalDrugs[Math.floor(Math.random() * additionalDrugs.length)];
+            const adr = additionalAdrs[Math.floor(Math.random() * additionalAdrs.length)];
+            const seriousness = ['Non-Serious', 'Serious', 'Fatal'][Math.floor(Math.random() * 3)];
+            const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+            const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+            
+            mockIcsrs.push({
+                id: `ICSR${i.toString().padStart(3, '0')}`,
+                patientAge: Math.floor(Math.random() * 80) + 18,
+                patientGender: Math.random() > 0.5 ? 'M' : 'F',
+                suspectDrug: drug,
+                adrTerms: [adr],
+                seriousness: seriousness,
+                outcome: outcomes[Math.floor(Math.random() * outcomes.length)],
+                narrative: `Patient experienced ${adr.toLowerCase()} after taking ${drug}. ${Math.random() > 0.5 ? 'Symptoms improved after dose reduction.' : 'Event resolved spontaneously.'}`,
+                reportDate: `2024-${String(Math.floor(Math.random() * 12) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 28) + 1).padStart(2, '0')}`,
+                isListed: Math.random() > 0.3,
+                causality: causalities[Math.floor(Math.random() * causalities.length)],
+                reporterType: reporters[Math.floor(Math.random() * reporters.length)],
+                country: countries[Math.floor(Math.random() * countries.length)],
+                priority: seriousness === 'Fatal' ? 1 : (seriousness === 'Serious' ? 2 : 3),
+                patientInitials: `${firstName.charAt(0)}.${lastName.charAt(0)}.`,
+                concomitantMeds: [additionalDrugs[Math.floor(Math.random() * additionalDrugs.length)]]
+            });
+        }
+
+        const mockAdrTerms = [
+            { term: 'Myocardial infarction', code: '10028596', category: 'Cardiac disorders', aliases: ['MI', 'Heart attack', 'STEMI', 'NSTEMI', 'Coronary thrombosis'] },
+            { term: 'Acute renal failure', code: '10001041', category: 'Renal and urinary disorders', aliases: ['ARF', 'Kidney failure', 'Acute kidney injury', 'AKI', 'Renal insufficiency'] },
+            { term: 'Anaphylactic reaction', code: '10002198', category: 'Immune system disorders', aliases: ['Anaphylaxis', 'Severe allergic reaction', 'Type I hypersensitivity', 'Anaphylactic shock'] },
+            { term: 'Stevens-Johnson syndrome', code: '10042033', category: 'Skin and subcutaneous tissue disorders', aliases: ['SJS', 'Severe skin reaction', 'Erythema multiforme major', 'Toxic epidermal necrolysis'] },
+            { term: 'Hepatic failure', code: '10019663', category: 'Hepatobiliary disorders', aliases: ['Liver failure', 'Hepatic insufficiency', 'Acute hepatic necrosis', 'Fulminant hepatitis'] },
+            { term: 'Thrombocytopenia', code: '10043554', category: 'Blood and lymphatic system disorders', aliases: ['Low platelets', 'Platelet deficiency', 'TCP', 'Thrombocytopenic purpura'] },
+            { term: 'Seizure', code: '10039906', category: 'Nervous system disorders', aliases: ['Convulsion', 'Epileptic fit', 'Tonic-clonic seizure', 'Grand mal seizure'] },
+            { term: 'Pulmonary embolism', code: '10037377', category: 'Respiratory disorders', aliases: ['PE', 'Lung embolism', 'Pulmonary thromboembolism', 'Lung clot'] },
+            { term: 'Gastrointestinal haemorrhage', code: '10017955', category: 'Gastrointestinal disorders', aliases: ['GI bleeding', 'GI hemorrhage', 'Upper GI bleed', 'Lower GI bleed', 'Gastric bleeding'] },
+            { term: 'Agranulocytosis', code: '10001760', category: 'Blood and lymphatic system disorders', aliases: ['Severe neutropenia', 'Granulocytopenia', 'White blood cell deficiency', 'Neutrophil depletion'] },
+            { term: 'Nausea', category: 'Gastrointestinal disorders', aliases: ['Queasiness', 'Stomach upset', 'Sick feeling'], code: '10028813'},
+            { term: 'Headache', category: 'Nervous system disorders', aliases: ['Cephalgia', 'Head pain', 'Migraine', 'Tension headache'], code: '10019211' },
+            { term: 'Dizziness', category: 'Nervous system disorders', aliases: ['Vertigo', 'Lightheadedness', 'Unsteadiness', 'Giddiness'], code: '10013573' },
+            { term: 'Fatigue', category: 'General disorders', aliases: ['Tiredness', 'Exhaustion', 'Weakness', 'Lethargy'], code: '10016256' },
+            { term: 'Rash', category: 'Skin and subcutaneous tissue disorders', aliases: ['Skin eruption', 'Dermatitis', 'Skin irritation', 'Cutaneous reaction'], code: '10037844' }
+        ];
+
+        const mockGlossaryTerms = [
+            { term: 'ICSR', definition: 'Individual Case Safety Report - A document describing an adverse event or reaction experienced by a patient in relation to one or more medicinal products.', category: 'Regulatory' },
+            { term: 'MedDRA', definition: 'Medical Dictionary for Regulatory Activities - The international medical terminology developed under the auspices of the International Council for Harmonisation (ICH).', category: 'Terminology' },
+            { term: 'Causality Assessment', definition: 'The evaluation of the likelihood that a particular treatment was the cause of an observed adverse event.', category: 'Assessment' },
+            { term: 'Listedness', definition: 'The status of an adverse event indicating whether it is documented in the current approved product labeling.', category: 'Classification' },
+            { term: 'Signal Detection', definition: 'The process of looking for new safety information or changes in the pattern of known safety information from various data sources.', category: 'Analysis' },
+            { term: 'Pharmacovigilance', definition: 'The science and activities relating to the detection, assessment, understanding and prevention of adverse effects or any other drug-related problem.', category: 'General' },
+            { term: 'Serious Adverse Event', definition: 'An adverse event that results in death, life-threatening condition, hospitalization, disability, congenital anomaly, or other medically important condition.', category: 'Classification' },
+            { term: 'Unlisted', definition: 'An adverse event that is not mentioned in the current product labeling or investigator brochure.', category: 'Classification' },
+            { term: 'Unexpected', definition: 'An adverse event that is not consistent with the applicable product information.', category: 'Classification' },
+            { term: 'SUSAR', definition: 'Suspected Unexpected Serious Adverse Reaction - An adverse reaction that is both serious and unexpected.', category: 'Regulatory' },
+            { term: 'ADR', definition: 'Adverse Drug Reaction - A response to a drug which is noxious and unintended and which occurs at doses normally used for prophylaxis, diagnosis, or therapy.', category: 'General' },
+            { term: 'AE', definition: 'Adverse Event - Any untoward medical occurrence in a patient administered a pharmaceutical product.', category: 'General' },
+            { term: 'SAE', definition: 'Serious Adverse Event - An adverse event that results in death, is life-threatening, requires hospitalization, results in disability, or is medically significant.', category: 'Classification' },
+            { term: 'PSUR', definition: 'Periodic Safety Update Report - A pharmacovigilance document providing an evaluation of the risk-benefit balance of a medicinal product.', category: 'Regulatory' },
+            { term: 'RMP', definition: 'Risk Management Plan - A detailed description of the risk management system for a medicinal product.', category: 'Regulatory' },
+            { term: 'DSUR', definition: 'Development Safety Update Report - A periodic report during clinical development that provides safety information.', category: 'Regulatory' }
+        ];
+
+        // --- GLOBAL APPLICATION STATE ---
+        
+        let appState = {
+            currentModule: 'dashboard',
+            isMobileMenuOpen: false,
+            charts: {},
+            timelineFilters: {
+                seriousness: 'all',
+                country: 'all',
+                searchText: ''
+            }
+        };
+
+        // --- UTILITY FUNCTIONS ---
+        
+        function util_formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function util_daysBetween(fromDate, toDate = new Date()) {
+            const from = new Date(fromDate);
+            const to = new Date(toDate);
+            return Math.floor((to - from) / (1000 * 60 * 60 * 24));
+        }
+
+        // --- MAIN APPLICATION LOGIC ---
+        
+        function app_init() {
+            console.log('Initializing Pharmacovigilance Platform...');
+            dashboard_render();
+            app_updateNavigation();
+            // Initial check for mobile layout
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.add('mobile-hidden');
+                document.getElementById('main-content').classList.add('full-width');
+            }
+        }
+
+        function app_navigate(module) {
+            console.log(`Navigating to: ${module}`);
+            if (appState.charts) {
+                Object.values(appState.charts).forEach(chart => chart.destroy());
+                appState.charts = {};
+            }
+            
+            appState.currentModule = module;
+            app_updateNavigation();
+            
+            const content = document.getElementById('page-content');
+            content.innerHTML = '<div class="spinner"></div>';
+            
+            setTimeout(() => {
+                switch (module) {
+                    case 'dashboard': dashboard_render(); break;
+                    case 'adr-finder': adrFinder_render(); break;
+                    case 'timeline': timeline_render(); break;
+                    case 'prioritization': prioritization_render(); break;
+                    case 'signal-detection': signalDetection_render(); break;
+                    case 'narrative-generator': narrativeGenerator_render(); break;
+                    case 'glossary': glossary_render(); break;
+                    default: dashboard_render();
+                }
+                content.classList.add('fade-in');
+                setTimeout(() => content.classList.remove('fade-in'), 500);
+            }, 300);
+            
+            if (appState.isMobileMenuOpen) app_toggleMobileMenu();
+        }
+
+        function app_updateNavigation() {
+            document.querySelectorAll('.sidebar-nav a').forEach(item => item.classList.remove('active'));
+            const activeItem = document.getElementById(`nav-${appState.currentModule}`);
+            if (activeItem) activeItem.classList.add('active');
+        }
+
+        function app_toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            appState.isMobileMenuOpen = !appState.isMobileMenuOpen;
+            if (appState.isMobileMenuOpen) {
+                sidebar.classList.add('mobile-visible');
+                sidebar.classList.remove('mobile-hidden');
+            } else {
+                sidebar.classList.remove('mobile-visible');
+                sidebar.classList.add('mobile-hidden');
+            }
+        }
+        
+        // --- MASTER DASHBOARD MODULE ---
+        
+        function dashboard_render() {
+            console.log('Rendering dashboard...');
+            
+            const totalCases = mockIcsrs.length;
+            const seriousCases = mockIcsrs.filter(icsr => icsr.seriousness === 'Serious' || icsr.seriousness === 'Fatal').length;
+            const fatalCases = mockIcsrs.filter(icsr => icsr.seriousness === 'Fatal').length;
+            const unlistedCases = mockIcsrs.filter(icsr => !icsr.isListed).length;
+            
+            const content = `
+                <div class="page-header">
+                    <h1 class="page-title">Master Dashboard</h1>
+                    <p class="page-description">Comprehensive overview of pharmacovigilance metrics and key performance indicators</p>
+                </div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-value">${totalCases}</div>
+                        <div class="kpi-label">Total ICSRs</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${seriousCases}</div>
+                        <div class="kpi-label">Serious/Fatal Cases</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${fatalCases}</div>
+                        <div class="kpi-label">Fatal Cases</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${unlistedCases}</div>
+                        <div class="kpi-label">Unlisted Events</div>
+                    </div>
+                </div>
+                <div class="grid grid-2">
+                    <div class="card"><div class="card-header"><h3 class="card-title">Cases by Seriousness</h3><span class="card-badge">Live Data</span></div><div class="chart-container chart-small"><canvas id="seriousness-chart"></canvas></div></div>
+                    <div class="card"><div class="card-header"><h3 class="card-title">Reporting Timeline</h3><span class="card-badge">Compliance</span></div><div class="chart-container chart-small"><canvas id="timeline-chart"></canvas></div></div>
+                    <div class="card"><div class="card-header"><h3 class="card-title">Top Suspect Drugs</h3><span class="card-badge">Analysis</span></div><div class="chart-container chart-small"><canvas id="drugs-chart"></canvas></div></div>
+                    <div class="card"><div class="card-header"><h3 class="card-title">Geographic Distribution</h3><span class="card-badge">Global</span></div><div class="chart-container chart-small"><canvas id="geo-chart"></canvas></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">Recent High Priority Cases</h3><span class="card-badge">${mockIcsrs.filter(icsr => icsr.priority <= 2).length} Priority Cases</span></div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead><tr><th>Case ID</th><th>Patient</th><th>Suspect Drug</th><th>ADR Terms</th><th>Seriousness</th><th>Priority</th><th>Report Date</th><th>Actions</th></tr></thead>
+                            <tbody>
+                                ${mockIcsrs.filter(icsr => icsr.priority <= 2).sort((a,b) => new Date(b.reportDate) - new Date(a.reportDate)).slice(0, 10).map(icsr => `
+                                    <tr>
+                                        <td><strong>${icsr.id}</strong></td>
+                                        <td>${icsr.patientInitials}, ${icsr.patientAge}${icsr.patientGender}</td>
+                                        <td>${icsr.suspectDrug}</td>
+                                        <td>${icsr.adrTerms.join(', ')}</td>
+                                        <td><span class="status-badge status-${icsr.seriousness.toLowerCase().replace(' ', '-')}">${icsr.seriousness}</span></td>
+                                        <td><span class="status-badge ${icsr.priority === 1 ? 'status-fatal' : 'status-serious'}">Priority ${icsr.priority}</span></td>
+                                        <td>${util_formatDate(icsr.reportDate)}</td>
+                                        <td><button class="btn btn-small btn-secondary" onclick="dashboard_viewCase('${icsr.id}')">View</button></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            document.getElementById('page-content').innerHTML = content;
+            setTimeout(dashboard_initCharts, 100);
+        }
+
+        function dashboard_initCharts() {
+            const seriousnessData = mockIcsrs.reduce((acc, icsr) => { acc[icsr.seriousness] = (acc[icsr.seriousness] || 0) + 1; return acc; }, {});
+            appState.charts.seriousness = new Chart(document.getElementById('seriousness-chart'), { type: 'doughnut', data: { labels: Object.keys(seriousnessData), datasets: [{ data: Object.values(seriousnessData), backgroundColor: ['#ff4757', '#ffa726', '#66bb6a'], borderWidth: 2, borderColor: '#fff' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+            
+            const monthlyData = mockIcsrs.reduce((acc, icsr) => { const month = icsr.reportDate.substring(0, 7); acc[month] = (acc[month] || 0) + 1; return acc; }, {});
+            appState.charts.timeline = new Chart(document.getElementById('timeline-chart'), { type: 'line', data: { labels: Object.keys(monthlyData).sort(), datasets: [{ label: 'Cases Reported', data: Object.keys(monthlyData).sort().map(month => monthlyData[month]), borderColor: '#667eea', backgroundColor: 'rgba(102, 126, 234, 0.1)', fill: true, tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+            
+            const drugData = mockIcsrs.reduce((acc, icsr) => { acc[icsr.suspectDrug] = (acc[icsr.suspectDrug] || 0) + 1; return acc; }, {});
+            const topDrugs = Object.entries(drugData).sort(([,a], [,b]) => b - a).slice(0, 8);
+            appState.charts.drugs = new Chart(document.getElementById('drugs-chart'), { type: 'bar', data: { labels: topDrugs.map(([drug]) => drug), datasets: [{ label: 'Cases', data: topDrugs.map(([, count]) => count), backgroundColor: 'rgba(102, 126, 234, 0.8)', borderColor: '#667eea', borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+            
+            const geoData = mockIcsrs.reduce((acc, icsr) => { acc[icsr.country] = (acc[icsr.country] || 0) + 1; return acc; }, {});
+            appState.charts.geo = new Chart(document.getElementById('geo-chart'), { type: 'bar', data: { labels: Object.keys(geoData), datasets: [{ label: 'Cases by Country', data: Object.values(geoData), backgroundColor: 'rgba(118, 75, 162, 0.8)', borderColor: '#764ba2', borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } } });
+        }
+
+        function dashboard_viewCase(caseId) {
+            const caseData = mockIcsrs.find(icsr => icsr.id === caseId);
+            if (caseData) {
+                const message = `
+                    --- CASE DETAILS: ${caseData.id} ---
+                    Patient: ${caseData.patientInitials} (${caseData.patientAge}${caseData.patientGender})
+                    Country: ${caseData.country}
+                    Suspect Drug: ${caseData.suspectDrug}
+                    ADRs: ${caseData.adrTerms.join(', ')}
+                    Seriousness: ${caseData.seriousness}
+                    Listedness: ${caseData.isListed ? 'Listed' : 'Unlisted'}
+                    Causality: ${caseData.causality}
+                    Outcome: ${caseData.outcome}
+                    Reported on: ${util_formatDate(caseData.reportDate)}
+                    --- NARRATIVE ---
+                    ${caseData.narrative}
+                `;
+                alert(message);
+            }
+        }
+        
+        // --- ADR TERM FINDER MODULE ---
+        
+        function adrFinder_render() {
+            const content = `
+                <div class="page-header">
+                    <h1 class="page-title">ADR Term Finder & MedDRA Mapper</h1>
+                    <p class="page-description">Paste a clinical narrative to identify and map potential Adverse Drug Reaction terms to their MedDRA preferred terms.</p>
+                </div>
+                <div class="card">
+                    <div class="form-group">
+                        <label for="narrative-input" class="form-label">Clinical Narrative</label>
+                        <textarea id="narrative-input" class="form-textarea" rows="10" placeholder="e.g., Patient reported feeling dizzy and experienced a severe headache..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="adrFinder_processNarrative()">Process Narrative</button>
+                </div>
+                <div class="card" id="adr-results-card" style="display: none;">
+                    <div class="card-header">
+                        <h3 class="card-title">Identified Terms</h3>
+                    </div>
+                    <div id="adr-results-container"></div>
+                </div>
+            `;
+            document.getElementById('page-content').innerHTML = content;
+        }
+
+        function adrFinder_processNarrative() {
+            const narrative = document.getElementById('narrative-input').value.toLowerCase();
+            const resultsCard = document.getElementById('adr-results-card');
+            const resultsContainer = document.getElementById('adr-results-container');
+            if (!narrative) {
+                resultsCard.style.display = 'none';
+                return;
+            }
+
+            const foundTerms = new Map();
+            mockAdrTerms.forEach(meddraTerm => {
+                const allTerms = [meddraTerm.term.toLowerCase(), ...(meddraTerm.aliases || []).map(a => a.toLowerCase())];
+                allTerms.forEach(alias => {
+                    if (narrative.includes(alias) && !foundTerms.has(meddraTerm.term)) {
+                        foundTerms.set(meddraTerm.term, { highlighted: alias, meddra: meddraTerm });
+                    }
+                });
+            });
+
+            if (foundTerms.size > 0) {
+                let tableHtml = `
+                    <div class="table-container">
+                        <table class="table">
+                            <thead><tr><th>Highlighted Term</th><th>MedDRA Preferred Term</th><th>MedDRA Code</th><th>Actions</th></tr></thead>
+                            <tbody>
+                `;
+                foundTerms.forEach((value, key) => {
+                    tableHtml += `
+                        <tr>
+                            <td>${value.highlighted}</td>
+                            <td><strong>${key}</strong></td>
+                            <td>${value.meddra.code}</td>
+                            <td><button class="btn btn-small btn-secondary" onclick="glossary_searchAndNavigate('${key}')">Search in Glossary</button></td>
+                        </tr>
+                    `;
+                });
+                tableHtml += `</tbody></table></div>`;
+                resultsContainer.innerHTML = tableHtml;
+                resultsCard.style.display = 'block';
+            } else {
+                resultsContainer.innerHTML = '<p class="text-muted text-center p-2">No standard ADR terms identified in the narrative.</p>';
+                resultsCard.style.display = 'block';
+            }
+        }
+        
+        // --- REGULATORY TIMELINE MODULE ---
+        
+        function timeline_getDeadlineInfo(icsr) {
+            const reportDate = new Date(icsr.reportDate);
+            let deadlineDays;
+            if (icsr.seriousness === 'Fatal') {
+                deadlineDays = 7;
+            } else if (icsr.seriousness === 'Serious') {
+                deadlineDays = 15;
+            } else {
+                deadlineDays = 90;
+            }
+            const deadline = new Date(reportDate);
+            deadline.setDate(deadline.getDate() + deadlineDays);
+            
+            const daysRemaining = Math.ceil((deadline - new Date()) / (1000 * 60 * 60 * 24));
+            
+            let status = 'compliant';
+            let statusClass = 'due-compliant';
+            if (daysRemaining < 0) {
+                status = 'Overdue';
+                statusClass = 'due-overdue';
+            } else if (daysRemaining <= 7) {
+                status = 'Due Soon';
+                statusClass = 'due-soon';
+            }
+            return { deadline, daysRemaining, status, statusClass, deadlineDays };
+        }
+
+        function timeline_render() {
+            const content = `
+                <div class="page-header">
+                    <h1 class="page-title">Regulatory Timeline Dashboard</h1>
+                    <p class="page-description">Track and manage ICSR submission deadlines based on regulatory requirements.</p>
+                </div>
+                <div class="card">
+                    <div class="grid grid-3">
+                        <div class="form-group">
+                            <label for="timeline-filter-seriousness" class="form-label">Filter by Seriousness</label>
+                            <select id="timeline-filter-seriousness" class="form-select" onchange="timeline_applyFilters()">
+                                <option value="all">All</option><option value="Fatal">Fatal (7 Days)</option><option value="Serious">Serious (15 Days)</option><option value="Non-Serious">Non-Serious (90 Days)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="timeline-filter-country" class="form-label">Filter by Country</label>
+                            <select id="timeline-filter-country" class="form-select" onchange="timeline_applyFilters()">
+                                <option value="all">All Countries</option>
+                                ${[...new Set(mockIcsrs.map(c => c.country))].sort().map(country => `<option value="${country}">${country}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="timeline-filter-search" class="form-label">Search Case ID / Drug</label>
+                            <input type="text" id="timeline-filter-search" class="form-input" onkeyup="timeline_applyFilters()" placeholder="e.g., ICSR002 or Warfarin">
+                        </div>
+                    </div>
+                </div>
+                <div id="timeline-cases-container"></div>
+            `;
+            document.getElementById('page-content').innerHTML = content;
+            timeline_applyFilters(); // Initial render of cases
+        }
+
+        function timeline_applyFilters() {
+            const seriousness = document.getElementById('timeline-filter-seriousness').value;
+            const country = document.getElementById('timeline-filter-country').value;
+            const searchText = document.getElementById('timeline-filter-search').value.toLowerCase();
+            
+            appState.timelineFilters = { seriousness, country, searchText };
+            
+            const filteredCases = mockIcsrs.filter(icsr => {
+                const seriousnessMatch = seriousness === 'all' || icsr.seriousness === seriousness;
+                const countryMatch = country === 'all' || icsr.country === country;
+                const searchMatch = !searchText || icsr.id.toLowerCase().includes(searchText) || icsr.suspectDrug.toLowerCase().includes(searchText);
+                return seriousnessMatch && countryMatch && searchMatch;
+            });
+            
+            let casesHtml = '';
+            if (filteredCases.length > 0) {
+                casesHtml = filteredCases.map(icsr => {
+                    const { deadline, daysRemaining, status, statusClass, deadlineDays } = timeline_getDeadlineInfo(icsr);
+                    return `
+                        <div class="card timeline-case-card ${statusClass}">
+                            <div class="grid grid-4">
+                                <div><strong>Case ID:</strong> ${icsr.id}</div>
+                                <div><strong>Drug:</strong> ${icsr.suspectDrug}</div>
+                                <div><strong>Seriousness:</strong> <span class="status-badge status-${icsr.seriousness.toLowerCase().replace(' ', '-')}">${icsr.seriousness}</span></div>
+                                <div><strong>Country:</strong> ${icsr.country}</div>
+                            </div>
+                            <hr style="margin: 1rem 0; border: 1px solid #eee;">
+                            <div>
+                                <strong>Reported:</strong> ${util_formatDate(icsr.reportDate)} | 
+                                <strong>Deadline (${deadlineDays} days):</strong> ${util_formatDate(deadline.toISOString())} | 
+                                <strong>Status:</strong> ${daysRemaining > 0 ? `${daysRemaining} days left` : `${Math.abs(daysRemaining)} days overdue`}
+                                <span class="status-badge ${statusClass}">${status}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                casesHtml = '<div class="card text-center text-muted p-2">No cases match the current filters.</div>';
+            }
+            document.getElementById('timeline-cases-container').innerHTML = casesHtml;
+        }
+
+        // --- CASE PRIORITIZATION MODULE ---
+
+        function prioritization_render() {
+             const content = `
+                <div class="page-header">
+                    <h1 class="page-title">Smart Case Prioritization</h1>
+                    <p class="page-description">Triage and classify incoming cases based on risk factors like seriousness and listedness.</p>
+                </div>
+                <div class="card">
+                     <button class="btn btn-primary" onclick="prioritization_autoClassify()">Auto-Classify High Priority</button>
+                     <p class="text-muted mt-2">This will automatically move all Fatal, Serious, and Unlisted cases to the high priority queue.</p>
+                </div>
+                <div class="grid grid-2">
+                    <div id="unclassified-queue">
+                        <div class="card-header"><h3 class="card-title">Unclassified Queue</h3></div>
+                        <!-- Unclassified cases will be rendered here -->
+                    </div>
+                    <div id="reviewed-queue">
+                        <div class="card-header"><h3 class="card-title">Reviewed Queue</h3></div>
+                        <!-- Reviewed cases will be rendered here -->
+                    </div>
+                </div>
+            `;
+            document.getElementById('page-content').innerHTML = content;
+            prioritization_renderQueues();
+        }
+
+        function prioritization_renderQueues() {
+            // In a real app, status would be part of the data. Here we simulate it.
+            const unclassified = mockIcsrs.slice(0, 20); // Simulate a queue of 20 cases
+            const highPriority = mockIcsrs.filter(c => c.priority <= 2 && !unclassified.find(u => u.id === c.id)).slice(0, 10);
+            
+            let unclassifiedHtml = unclassified.map(icsr => `
+                <div class="card">
+                    <strong>${icsr.id}</strong> - ${icsr.suspectDrug} (${icsr.seriousness})
+                    <div class="text-right">
+                        <button class="btn btn-small btn-secondary" onclick="alert('Moved ${icsr.id} to High Priority')">Move to High</button>
+                        <button class="btn btn-small btn-secondary" onclick="alert('Moved ${icsr.id} to Low Priority')">Move to Low</button>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('unclassified-queue').innerHTML += unclassifiedHtml;
+
+            let reviewedHtml = `<h4>High Priority</h4>` + highPriority.map(icsr => `
+                <div class="card" style="border-left: 5px solid #ef5350;">
+                    <strong>${icsr.id}</strong> - ${icsr.suspectDrug} (${icsr.seriousness}) <span class="status-badge status-unlisted">${icsr.isListed ? '' : 'Unlisted'}</span>
+                </div>
+            `).join('');
+            document.getElementById('reviewed-queue').innerHTML += reviewedHtml;
+        }
+        
+        function prioritization_autoClassify() {
+            alert('Simulating auto-classification...\nAll cases matching Fatal, Serious, or Unlisted criteria would be moved to the High Priority queue now.');
+        }
+
+        // --- SIGNAL DETECTION MODULE ---
+        
+        function signalDetection_render() {
+             const uniqueDrugs = [...new Set(mockIcsrs.map(c => c.suspectDrug))].sort();
+             const uniqueAdrs = [...new Set(mockIcsrs.flatMap(c => c.adrTerms))].sort();
+
+             const content = `
+                <div class="page-header">
+                    <h1 class="page-title">Interactive Signal Detection</h1>
+                    <p class="page-description">Analyze reporting trends and perform disproportionality analysis to detect potential safety signals.</p>
+                </div>
+                <div class="card">
+                    <div class="grid grid-2">
+                         <div class="form-group">
+                            <label for="signal-drug-select" class="form-label">Select Suspect Drug</label>
+                            <select id="signal-drug-select" class="form-select" onchange="signalDetection_updateCharts()">
+                                ${uniqueDrugs.map(d => `<option value="${d}">${d}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="signal-adr-select" class="form-label">Select Adverse Event</label>
+                            <select id="signal-adr-select" class="form-select" onchange="signalDetection_updateCharts()">
+                                ${uniqueAdrs.map(a => `<option value="${a}">${a}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header"><h3 class="card-title">Reports Over Time</h3></div>
+                        <div class="chart-container"><canvas id="signal-timeline-chart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3 class="card-title">Disproportionality (PRR)</h3></div>
+                        <div class="chart-container"><canvas id="signal-prr-chart"></canvas></div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('page-content').innerHTML = content;
+            signalDetection_updateCharts();
+        }
+
+        function signalDetection_updateCharts() {
+            if (appState.charts.signalTimeline) appState.charts.signalTimeline.destroy();
+            if (appState.charts.signalPrr) appState.charts.signalPrr.destroy();
+
+            const selectedDrug = document.getElementById('signal-drug-select').value;
+            const selectedAdr = document.getElementById('signal-adr-select').value;
+
+            // Timeline chart data
+            const drugAdrCases = mockIcsrs.filter(c => c.suspectDrug === selectedDrug && c.adrTerms.includes(selectedAdr));
+            const monthlyData = drugAdrCases.reduce((acc, icsr) => { const month = icsr.reportDate.substring(0, 7); acc[month] = (acc[month] || 0) + 1; return acc; }, {});
+            appState.charts.signalTimeline = new Chart(document.getElementById('signal-timeline-chart'), { type: 'line', data: { labels: Object.keys(monthlyData).sort(), datasets: [{ label: 'Cases Reported', data: Object.keys(monthlyData).sort().map(m => monthlyData[m]), borderColor: '#667eea', fill: true, tension: 0.1 }] }, options: { responsive: true, maintainAspectRatio: false } });
+
+            // PRR chart data
+            const topAdrsForDrug = mockIcsrs.filter(c => c.suspectDrug === selectedDrug).reduce((acc, c) => { c.adrTerms.forEach(a => { acc[a] = (acc[a] || 0) + 1; }); return acc; }, {});
+            const prrData = Object.entries(topAdrsForDrug).slice(0, 10).map(([adr, count]) => {
+                const a = count; // Drug X, Event Y
+                const b = mockIcsrs.filter(c => c.suspectDrug === selectedDrug && !c.adrTerms.includes(adr)).length;
+                const c = mockIcsrs.filter(c => c.suspectDrug !== selectedDrug && c.adrTerms.includes(adr)).length;
+                const d = mockIcsrs.filter(c => c.suspectDrug !== selectedDrug && !c.adrTerms.includes(adr)).length;
+                const prr = (a / (a + b)) / (c / (c + d));
+                return { adr, prr: isNaN(prr) ? 0 : prr };
+            });
+            appState.charts.signalPrr = new Chart(document.getElementById('signal-prr-chart'), { type: 'bar', data: { labels: prrData.map(d => d.adr), datasets: [{ label: 'Proportional Reporting Ratio (PRR)', data: prrData.map(d => d.prr), backgroundColor: '#764ba2' }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y' } });
+        }
+
+        // --- NARRATIVE GENERATOR MODULE ---
+        
+        function narrativeGenerator_render() {
+            const content = `
+                 <div class="page-header">
+                    <h1 class="page-title">Structured Narrative Generator</h1>
+                    <p class="page-description">Use the form below to generate a standardized clinical narrative for case reporting.</p>
+                </div>
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="grid grid-2">
+                            <div class="form-group"><label class="form-label">Patient Age</label><input type="number" id="narrative-age" class="form-input"></div>
+                            <div class="form-group"><label class="form-label">Patient Gender</label><select id="narrative-gender" class="form-select"><option>Male</option><option>Female</option><option>Other</option></select></div>
+                        </div>
+                        <div class="form-group"><label class="form-label">Suspect Product</label><input type="text" id="narrative-drug" class="form-input"></div>
+                        <div class="form-group"><label class="form-label">Adverse Event (MedDRA PT)</label><input type="text" id="narrative-event" class="form-input"></div>
+                         <div class="grid grid-2">
+                            <div class="form-group"><label class="form-label">Event Onset Date</label><input type="date" id="narrative-onset" class="form-input"></div>
+                            <div class="form-group"><label class="form-label">Outcome</label><select id="narrative-outcome" class="form-select">${outcomes.map(o => `<option>${o}</option>`).join('')}</select></div>
+                        </div>
+                        <div class="form-group"><label class="form-label">Relevant History / Concomitant Meds</label><textarea id="narrative-history" class="form-textarea" rows="4"></textarea></div>
+                        <button class="btn btn-primary" onclick="narrativeGenerator_generate()">Generate Narrative</button>
+                    </div>
+                     <div class="card">
+                        <div class="card-header"><h3 class="card-title">Generated Narrative</h3></div>
+                        <pre id="narrative-output" style="white-space: pre-wrap; word-wrap: break-word; background: #f9f9f9; padding: 1rem; border-radius: 8px; min-height: 200px;"></pre>
+                    </div>
+                </div>
+            `;
+            document.getElementById('page-content').innerHTML = content;
+        }
+
+        function narrativeGenerator_generate() {
+            const age = document.getElementById('narrative-age').value;
+            const gender = document.getElementById('narrative-gender').value.toLowerCase();
+            const drug = document.getElementById('narrative-drug').value || '[Suspect Drug]';
+            const event = document.getElementById('narrative-event').value || '[Adverse Event]';
+            const onset = document.getElementById('narrative-onset').value ? util_formatDate(document.getElementById('narrative-onset').value) : '[Onset Date]';
+            const outcome = document.getElementById('narrative-outcome').value.toLowerCase();
+            const history = document.getElementById('narrative-history').value;
+
+            const narrative = `
+This is a spontaneous report concerning a ${age || '[Age]'}-year-old ${gender || '[Gender]'} who experienced ${event} following administration of ${drug}.
+
+The event occurred on or around ${onset}. The patient's outcome was reported as ${outcome}.
+
+Relevant medical history and concomitant medications include: ${history || 'None reported'}.
+
+Further information has been requested.
+            `.trim();
+            document.getElementById('narrative-output').innerText = narrative;
+        }
+        
+        // --- PV GLOSSARY MODULE ---
+
+        function glossary_render(searchTerm = '') {
+            const content = `
+                 <div class="page-header">
+                    <h1 class="page-title">Intelligent PV Glossary</h1>
+                    <p class="page-description">Search for pharmacovigilance terms, definitions, and categories.</p>
+                </div>
+                <div class="card">
+                     <div class="form-group">
+                        <label for="glossary-search" class="form-label">Search Terms</label>
+                        <input type="text" id="glossary-search" class="form-input" onkeyup="glossary_search()" value="${searchTerm}" placeholder="Type to search, e.g., ICSR, Signal...">
+                    </div>
+                </div>
+                <div id="glossary-results" class="glossary-grid"></div>
+            `;
+            document.getElementById('page-content').innerHTML = content;
+            glossary_search();
+        }
+
+        function glossary_search() {
+            const query = document.getElementById('glossary-search').value.toLowerCase();
+            const filteredTerms = mockGlossaryTerms.filter(item => 
+                item.term.toLowerCase().includes(query) || 
+                item.definition.toLowerCase().includes(query) ||
+                item.category.toLowerCase().includes(query)
+            );
+            
+            let resultsHtml = '';
+            if (filteredTerms.length > 0) {
+                resultsHtml = filteredTerms.map(item => `
+                    <div class="glossary-item">
+                        <div class="glossary-term">${item.term}</div>
+                        <div class="glossary-definition">${item.definition}</div>
+                        <div class="glossary-category">${item.category}</div>
+                    </div>
+                `).join('');
+            } else {
+                resultsHtml = '<div class="card text-center text-muted p-2">No terms found matching your search.</div>';
+            }
+            document.getElementById('glossary-results').innerHTML = resultsHtml;
+        }
+
+        function glossary_searchAndNavigate(term) {
+            app_navigate('glossary');
+            setTimeout(() => { // Wait for render to complete
+                document.getElementById('glossary-search').value = term;
+                glossary_search();
+            }, 350);
+        }
+
+        // --- APPLICATION INITIALIZATION ---
+        
+        document.addEventListener('DOMContentLoaded', app_init);
+
+    </script>
+</body>
+</html>
